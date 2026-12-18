@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Familienbaum</title>
+<meta name="description" content="Gemeinsamer Familienbaum zum Mitmachen: Vaterseite und Mutterseite, Generation für Generation.">
+<meta name="theme-color" content="#1e4d3a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Familienbaum">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/favicon.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#eff4ec,#0d1511);--ink:light-dark(#13201a,#e6eee8);--mut:light-dark(#53665a,#9fb2a7);
+--line:light-dark(#d3ddd5,#2b3b32);--wire:light-dark(#93aa9b,#557363);--card:light-dark(#ffffff,#17231d);
+--field:light-dark(#ffffff,#101a15);--band:light-dark(#1e4d3a,#143628);--bandink:#f1f6f2;
+--v:light-dark(#1b6aa0,#62afe2);--m:light-dark(#bf1f5d,#f07aa5);--own:light-dark(#2d7a53,#73c79c);
+--par:light-dark(#94660c,#e0b257);--none:light-dark(#76867c,#8a9a90);--sun:#f2b632;--danger:light-dark(#b3261e,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow:hidden;display:grid;grid-template-rows:auto minmax(0,1fr)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+[hidden]{display:none!important}
+
+#top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;padding:10px max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px));background:var(--band);color:var(--bandink);position:relative;z-index:6}
+.brand{display:flex;align-items:center;gap:10px;margin-right:auto}
+.brand h1{font:700 28px/1.05 Fraunces,Georgia,serif;margin:0}
+#count{font-size:14px;opacity:.8;white-space:nowrap}
+.srch{position:relative}
+#q{width:min(250px,52vw);height:44px;border-radius:22px;border:0;padding:0 16px;background:rgba(255,255,255,.15);color:var(--bandink);font-size:16px}
+#q::placeholder{color:rgba(241,246,242,.72)}
+#qres{position:absolute;top:50px;left:0;width:min(320px,86vw);background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 40px -20px rgba(0,0,0,.55);padding:6px;z-index:9}
+#qres button{display:flex;gap:10px;align-items:center;width:100%;min-height:44px;border:0;background:none;text-align:left;border-radius:10px;padding:6px 8px}
+#qres button:hover,#qres button.on{background:color-mix(in srgb,var(--ink) 8%,transparent)}
+#qres small{color:var(--mut)}
+.seg{display:flex;background:rgba(255,255,255,.13);border-radius:22px;padding:3px}
+.seg button{height:38px;padding:0 16px;border:0;border-radius:19px;background:none;color:var(--bandink);font-weight:600}
+.seg button[aria-pressed=true]{background:var(--bandink);color:#1e4d3a}
+.btn{min-height:44px;padding:0 18px;border-radius:22px;border:1px solid var(--line);background:var(--card);font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-align:center}
+.btn:hover{border-color:var(--wire)}
+.pri{background:var(--sun);border-color:var(--sun);color:#1d1606}
+.pri:hover{border-color:#d99a12;background:#f5c04d}
+.sm{min-height:40px;padding:0 14px;font-size:15px}
+.big{min-height:52px;padding:0 28px;font-size:17px}
+
+main{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;min-height:0}
+#stage,#listv{grid-column:1;grid-row:1}
+#stage{position:relative;overflow:hidden;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+#stage.grab{cursor:grabbing}
+#world{position:absolute;left:0;top:0;transform-origin:0 0}
+#world.anim{transition:transform .45s cubic-bezier(.2,.7,.2,1)}
+svg.wires{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
+.wires path{fill:none;stroke:var(--wire);stroke-width:2;stroke-linejoin:round}
+.wires path.d{stroke-dasharray:5 6;opacity:.8}
+.card{position:absolute;width:190px;height:88px;display:flex;align-items:center;gap:10px;padding:10px 12px 10px 10px;border-radius:16px;background:var(--card);border:1px solid var(--line);box-shadow:0 10px 22px -16px rgba(0,0,0,.5);text-align:left;transition:transform .15s}
+.card:hover{transform:translateY(-2px)}
+.av{flex:none;width:46px;height:46px;border-radius:50%;background:var(--c);color:#fff;display:grid;place-items:center;font-weight:700;font-size:16px;overflow:hidden}
+.av img{width:100%;height:100%;object-fit:cover;display:block}
+.tx{display:flex;flex-direction:column;line-height:1.22;overflow:hidden}
+.tx b{font-size:15px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.yr{font-size:13px;color:var(--mut);white-space:nowrap}
+.rl{font-size:13px;color:var(--c);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card.focus{border-color:var(--sun);box-shadow:0 0 0 3px var(--sun),0 14px 28px -16px rgba(0,0,0,.6)}
+.card.sel{border-color:var(--ink);border-width:2px;padding:9px 11px 9px 9px}
+.card .me{position:absolute;top:-11px;right:12px;background:var(--sun);color:#1d1606;font-size:13px;font-weight:700;padding:0 9px;border-radius:10px;line-height:20px}
+.ph{position:absolute;width:150px;height:48px;border:2px dashed color-mix(in srgb,var(--c) 55%,transparent);border-radius:14px;background:color-mix(in srgb,var(--card) 55%,transparent);color:var(--c);font-weight:700;font-size:15px}
+.ph:hover{background:color-mix(in srgb,var(--c) 10%,var(--card))}
+.sidel{position:absolute;font:600 26px/1 Fraunces,Georgia,serif;color:var(--c);transform:translateX(-50%);white-space:nowrap;pointer-events:none}
+
+.float{position:absolute;display:flex;gap:6px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:24px;padding:4px;box-shadow:0 10px 24px -16px rgba(0,0,0,.55);z-index:3;cursor:auto}
+#zoom{right:16px;bottom:16px}
+#gens{left:16px;top:16px;padding:4px 6px 4px 14px;font-size:14px;color:var(--mut);flex-wrap:wrap;max-width:calc(100% - 32px)}
+#gens label{display:flex;align-items:center;gap:6px;font-weight:600}
+#gens select{height:36px;border-radius:18px;border:1px solid var(--line);background:var(--field);padding:0 6px 0 10px;font-size:16px;color:var(--ink)}
+.ib{width:44px;height:44px;border-radius:50%;border:0;background:none;display:grid;place-items:center;font-size:22px;line-height:1;color:var(--ink)}
+.ib:hover{background:color-mix(in srgb,var(--ink) 8%,transparent)}
+#who{left:16px;bottom:16px;flex-direction:column;align-items:stretch;gap:8px;padding:14px 16px;border-radius:18px;width:min(380px,calc(100% - 32px))}
+#who b{font:600 20px/1.1 Fraunces,Georgia,serif}
+#who span{font-size:15px;color:var(--mut)}
+.row2{display:flex;flex-wrap:wrap;gap:8px}
+.row2 select{flex:1 1 160px;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--field);padding:0 10px;font-size:16px;color:var(--ink)}
+#note{position:absolute;left:50%;top:16px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 16px;border-radius:20px;font-size:14px;font-weight:600;z-index:4;max-width:calc(100% - 32px);text-align:center}
+#gens:not([hidden])~#note{top:72px}
+
+#empty{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;text-align:center;padding:24px;gap:6px;cursor:auto;overflow:auto}
+#empty h2{font:700 clamp(30px,5vw,46px)/1.05 Fraunces,Georgia,serif;margin:8px 0 6px;max-width:16ch}
+#empty p{max-width:52ch;margin:0 0 14px;color:var(--mut);font-size:17px}
+.ill{width:min(420px,88vw);height:auto}
+.ill text{font:600 17px Fraunces,Georgia,serif}
+
+#listv{overflow:auto;padding:20px max(16px,4vw) 48px}
+.lhead{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;max-width:1000px;margin:0 auto}
+#lq{flex:1 1 220px;height:44px;border-radius:22px;border:1px solid var(--line);background:var(--field);padding:0 16px;font-size:16px;color:var(--ink)}
+#bar{max-width:1000px;margin:18px auto 0;display:flex;flex-wrap:wrap;border-radius:12px;overflow:hidden;gap:2px}
+#bar div{background:var(--c);color:#fff;font-size:13px;font-weight:700;display:flex;align-items:center;min-height:40px;padding:0 10px;white-space:nowrap}
+#list{max-width:1000px;margin:0 auto}
+.grp h2{font:600 24px/1.1 Fraunces,Georgia,serif;color:var(--c);margin:28px 0 10px}
+.lrow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;padding:10px 14px;border-radius:14px;background:var(--card);border:1px solid var(--line);margin-bottom:8px;width:100%;text-align:left}
+.lrow:hover{border-color:var(--wire)}
+.lrow .tx b{-webkit-line-clamp:1}
+.lrow .yr{white-space:normal}
+.lrow .rl{text-align:right}
+.lnote{max-width:1000px;margin:14px auto 0;color:var(--mut);font-size:15px}
+
+#panel{grid-column:2;grid-row:1;width:380px;border-left:1px solid var(--line);background:var(--card);overflow:auto;padding:20px 20px 32px;position:relative;z-index:5}
+.phd{display:flex;gap:14px;align-items:center;padding-right:40px}
+.phd .av{width:72px;height:72px;font-size:24px}
+.phd h2{font:700 26px/1.08 Fraunces,Georgia,serif;margin:0;overflow-wrap:anywhere}
+.phd .rl{white-space:normal;font-size:15px;margin-top:4px}
+.gb{color:var(--mut);font-size:15px}
+#p-x{position:absolute;right:12px;top:12px}
+.facts{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;margin:18px 0 0;font-size:15px}
+.facts dt{color:var(--mut)}
+.facts dd{margin:0;overflow-wrap:anywhere}
+.pnote{white-space:pre-wrap;background:color-mix(in srgb,var(--own) 8%,var(--card));border-radius:12px;padding:10px 12px;margin:14px 0 0;font-size:15px;overflow-wrap:anywhere}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+#panel h3{font-size:14px;color:var(--mut);margin:22px 0 8px;font-weight:700}
+.addg{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:8px}
+.addg button{min-height:44px;border-radius:12px;border:2px dashed color-mix(in srgb,var(--c) 50%,transparent);background:none;color:var(--c);font-weight:700;font-size:15px}
+.addg button:hover{background:color-mix(in srgb,var(--c) 9%,transparent)}
+.rg{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:8px;align-items:start;margin-bottom:8px;font-size:15px}
+.rg>span{color:var(--mut);padding-top:9px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:7px;min-height:38px;padding:0 12px;border-radius:19px;border:1px solid var(--line);background:var(--field);font-size:15px;max-width:100%}
+.chip i{width:10px;height:10px;border-radius:50%;background:var(--c);flex:none}
+.chip:hover{border-color:var(--c)}
+.meta{font-size:14px;color:var(--mut);margin-top:22px}
+.del{margin-top:14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.dbtn{min-height:40px;border:0;background:none;color:var(--danger);font-weight:700;padding:0 4px;text-decoration:underline;text-underline-offset:3px}
+.ddo{background:var(--danger);border-color:var(--danger);color:#fff}
+
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 12px 10px 18px;border-radius:24px;display:flex;align-items:center;gap:14px;z-index:20;box-shadow:0 16px 40px -16px rgba(0,0,0,.6);max-width:calc(100% - 32px);font-size:15px}
+#toast button{border:0;background:var(--sun);color:#1d1606;font-weight:700;min-height:36px;padding:0 14px;border-radius:18px;flex:none}
+
+dialog{border:0;border-radius:22px;padding:0;width:min(600px,calc(100vw - 20px));max-height:calc(100dvh - 20px);background:var(--card);color:var(--ink);box-shadow:0 30px 70px -30px rgba(0,0,0,.7)}
+dialog::backdrop{background:rgba(8,20,14,.5)}
+#frm{padding:22px;display:grid;gap:14px}
+#frm h2{font:700 28px/1.1 Fraunces,Georgia,serif;margin:0}
+.sent{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:17px;font-weight:600}
+.sent select{width:auto;max-width:100%}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:12px}
+#frm label{display:grid;gap:4px;font-size:14px;font-weight:700;color:var(--mut)}
+#frm input[type=text],#frm select,#frm textarea{height:44px;border-radius:12px;border:1px solid var(--line);background:var(--field);padding:0 12px;font-size:16px;color:var(--ink);font-weight:400;width:100%}
+#frm textarea{height:auto;min-height:84px;padding:10px 12px;resize:vertical}
+#frm input[type=file]{font-size:15px;color:var(--ink);font-weight:400}
+.ck{display:flex!important;align-items:center;gap:10px!important;font-size:16px!important;color:var(--ink)!important;font-weight:500!important;min-height:36px}
+.ck input{width:22px;height:22px;accent-color:var(--own)}
+.hint{margin:0;font-size:15px;color:var(--mut);background:color-mix(in srgb,var(--sun) 16%,var(--card));border-radius:12px;padding:10px 12px}
+.err{color:var(--danger);font-weight:700;margin:0;min-height:0}
+.dfoot{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin-top:4px}
+fieldset{border:1px solid var(--line);border-radius:14px;padding:10px 14px 12px;margin:0;display:grid;gap:10px}
+legend{font-size:14px;font-weight:700;color:var(--mut);padding:0 6px}
+
+@media (max-width:899px){
+ main{grid-template-columns:minmax(0,1fr)}
+ #panel{grid-column:1;position:absolute;left:0;right:0;bottom:0;width:auto;max-height:64%;border-left:0;border-top:1px solid var(--line);border-radius:22px 22px 0 0;box-shadow:0 -14px 34px -20px rgba(0,0,0,.6);padding-bottom:max(32px,env(safe-area-inset-bottom))}
+}
+@media (max-width:560px){
+ #top{gap:8px;padding-top:8px;padding-bottom:8px}
+ #who{bottom:76px}
+ .brand h1{font-size:22px}
+  #q{width:100%;height:40px}
+ .seg button{height:34px;padding:0 12px}
+ #gens{font-size:13px;gap:4px;padding-left:10px}#gens select{height:32px}
+ #zoom .sm{padding:0 10px}
+}
+@media (prefers-reduced-motion:reduce){#world.anim,.card{transition:none}.card:hover{transform:none}}
+#top .ib{color:var(--bandink)}
+#top .ib:hover{background:rgba(255,255,255,.14)}
+.ghost{background:rgba(255,255,255,.13);border-color:transparent;color:var(--bandink)}
+.ghost:hover{background:rgba(255,255,255,.22);border-color:transparent}
+#join{position:fixed;inset:0;z-index:30;background:var(--bg);overflow:auto;display:grid;place-items:center;padding:24px 16px max(24px,env(safe-area-inset-bottom))}
+.jwrap{width:min(520px,100%);display:grid;justify-items:center;text-align:center;gap:8px}
+.jwrap h2{font:700 clamp(30px,6vw,44px)/1.05 Fraunces,Georgia,serif;margin:6px 0}
+.jwrap p{margin:0 0 6px;color:var(--mut);font-size:17px}
+#j-form{width:100%;display:grid;gap:14px;text-align:left;margin-top:10px;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:20px}
+#j-form label,.dl label{display:grid;gap:4px;font-size:14px;font-weight:700;color:var(--mut)}
+#j-form input,.dl input[type=text]{height:48px;border-radius:12px;border:1px solid var(--line);background:var(--field);padding:0 14px;font-size:17px;color:var(--ink);font-weight:500;width:100%}
+#j-code{letter-spacing:.06em;text-transform:uppercase}
+.small{font-size:14px;color:var(--mut);margin:0}
+.dl{padding:22px;display:grid;gap:14px}
+.dl h2{font:700 28px/1.1 Fraunces,Georgia,serif;margin:0}
+.dl h3{font-size:15px;color:var(--mut);margin:10px 0 0}
+.dl p{margin:0}
+.codebox{display:grid;justify-items:center;gap:2px;padding:16px;border-radius:16px;background:color-mix(in srgb,var(--sun) 18%,var(--card))}
+.codebox span{font-size:14px;color:var(--mut);font-weight:700}
+.codebox b{font:700 30px/1.1 Figtree,system-ui,sans-serif;letter-spacing:.08em;overflow-wrap:anywhere;text-align:center}
+.wa{background:#25d366;border-color:#25d366;color:#06301a;text-decoration:none}
+.wa:hover{background:#3be07a;border-color:#3be07a}
+.mrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.mrow b{font-weight:700}
+.mrow small{color:var(--mut);font-size:13px;display:block}
+.tag{font-size:12px;font-weight:700;background:var(--sun);color:#1d1606;border-radius:8px;padding:1px 7px;margin-left:6px}
+.off{opacity:.55}
+#inst{left:16px;bottom:16px;flex-direction:column;align-items:stretch;gap:8px;padding:14px 16px;border-radius:18px;width:min(400px,calc(100% - 32px))}
+#inst b{font:600 20px/1.1 Fraunces,Georgia,serif}
+#inst span{font-size:15px;color:var(--mut)}
+@media (max-width:560px){
+ #top .brand{flex:1 1 0;min-width:0;order:0}
+ #top .brand h1{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+ #top:has(#b-inst:not([hidden])) #count{display:none}
+ #b-inst{order:1;min-height:38px;padding:0 12px;font-size:14px}
+ #b-set{order:2}
+ .srch{order:3;flex:1 1 100%}
+ .seg{order:4}
+ #b-add{order:5;min-height:40px;padding:0 14px;margin-left:auto}
+ #b-inv{order:6;min-height:40px;padding:0 14px}
+ #inst{bottom:76px}
+}
+
+#top{padding-top:max(10px,env(safe-area-inset-top,0px))}
+</style>
+</head>
+<body>
+<header id="top" hidden>
+  <div class="brand">
+    <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 30V18M16 18 8 10M16 18l8-8" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round"/><circle cx="8" cy="8" r="5" fill="#62afe2"/><circle cx="24" cy="8" r="5" fill="#f07aa5"/><circle cx="16" cy="18" r="5" fill="#f2b632"/></svg>
+    <h1 id="fam">Familienbaum</h1><span id="count"></span>
+  </div>
+  <div class="srch"><input id="q" type="search" placeholder="Person suchen" autocomplete="off" aria-label="Person suchen"><div id="qres" hidden></div></div>
+  <div class="seg" role="group" aria-label="Ansicht"><button id="v-tree" aria-pressed="true">Baum</button><button id="v-list" aria-pressed="false">Liste</button></div>
+  <button id="b-add" class="btn pri" hidden>+ Person</button>
+  <button id="b-inst" class="btn ghost" hidden>App installieren</button>
+  <button id="b-inv" class="btn ghost">Einladen</button>
+  <button id="b-set" class="ib" aria-label="Einstellungen"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+</header>
+
+<main id="app" hidden>
+  <section id="stage" aria-label="Familienbaum">
+    <div id="world"></div>
+    <div id="gens" class="float" hidden>
+      <label for="s-up">Vorfahren <select id="s-up"><option>0</option><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option><option>6</option></select></label>
+      <label for="s-down">Nachkommen <select id="s-down"><option>0</option><option>1</option><option selected>2</option><option>3</option><option>4</option></select></label>
+    </div>
+    <div id="note" role="status" hidden></div>
+    <div id="zoom" class="float" hidden>
+      <button class="ib" id="z-out" aria-label="Verkleinern">−</button>
+      <button class="ib" id="z-in" aria-label="Vergrößern">+</button>
+      <button class="btn sm" id="z-fit">Ganzer Baum</button>
+      <button class="btn sm" id="z-me">Zu mir</button>
+    </div>
+    <div id="who" class="float" hidden>
+      <b>Wer bist du?</b>
+      <span>Wähle dich aus, dann beginnt der Baum bei dir und zeigt, wie ihr verwandt seid.</span>
+      <div class="row2"><select id="who-s" aria-label="Ich bin"></select><button id="who-ok" class="btn pri sm">Das bin ich</button></div>
+      <div class="row2"><button id="who-new" class="btn sm">Ich bin noch nicht im Baum</button><button id="who-x" class="btn sm">Später</button></div>
+    </div>
+    <div id="inst" class="float" hidden>
+      <b>Als App aufs iPhone</b>
+      <span>In Safari unten auf das Teilen-Symbol tippen und „Zum Home-Bildschirm“ wählen. Beim ersten Öffnen der App einmal den Code eingeben: <strong id="inst-code"></strong></span>
+      <div class="row2"><button id="inst-x" class="btn sm">Verstanden</button></div>
+    </div>
+    <div id="empty" hidden>
+      <svg class="ill" viewBox="0 0 360 250" aria-hidden="true">
+        <g fill="none" stroke="var(--wire)" stroke-width="3" stroke-linecap="round"><path d="M78 64H142M110 64V112M218 64H282M250 64V112M134 130H226M180 130V178"/></g>
+        <circle cx="60" cy="64" r="18" fill="var(--v)" opacity=".75"/><circle cx="160" cy="64" r="18" fill="var(--v)" opacity=".75"/>
+        <circle cx="200" cy="64" r="18" fill="var(--m)" opacity=".75"/><circle cx="300" cy="64" r="18" fill="var(--m)" opacity=".75"/>
+        <circle cx="110" cy="130" r="23" fill="var(--v)"/><circle cx="250" cy="130" r="23" fill="var(--m)"/>
+        <circle cx="180" cy="204" r="28" fill="var(--sun)"/>
+        <text x="110" y="26" text-anchor="middle" fill="var(--v)">Vaterseite</text>
+        <text x="250" y="26" text-anchor="middle" fill="var(--m)">Mutterseite</text>
+        <text x="180" y="210" text-anchor="middle" fill="#1d1606">Du</text>
+      </svg>
+      <h2>Euer Familienbaum beginnt mit dir</h2>
+      <p>Trag dich selbst ein, dann Vater und Mutter. Über „Einladen“ schickst du den Link per WhatsApp an Verwandte – sie ergänzen ihre Seite der Familie und laden wiederum ihre Verwandten ein.</p>
+      <button id="e-start" class="btn pri big">Mit mir beginnen</button>
+    </div>
+  </section>
+
+  <section id="listv" hidden aria-label="Liste aller Personen">
+    <div class="lhead"><input id="lq" type="search" placeholder="Name, Ort oder Notiz suchen" aria-label="In der Liste suchen" autocomplete="off"></div>
+    <div id="bar"></div>
+    <p class="lnote" id="lref"></p>
+    <div id="list"></div>
+  </section>
+
+  <aside id="panel" aria-label="Angaben zur Person" hidden></aside>
+</main>
+
+<section id="join" hidden>
+  <div class="jwrap">
+    <svg class="ill" viewBox="0 0 360 250" aria-hidden="true" style="width:min(300px,70vw)">
+      <g fill="none" stroke="var(--wire)" stroke-width="3" stroke-linecap="round"><path d="M78 64H142M110 64V112M218 64H282M250 64V112M134 130H226M180 130V178"/></g>
+      <circle cx="60" cy="64" r="18" fill="var(--v)" opacity=".75"/><circle cx="160" cy="64" r="18" fill="var(--v)" opacity=".75"/>
+      <circle cx="200" cy="64" r="18" fill="var(--m)" opacity=".75"/><circle cx="300" cy="64" r="18" fill="var(--m)" opacity=".75"/>
+      <circle cx="110" cy="130" r="23" fill="var(--v)"/><circle cx="250" cy="130" r="23" fill="var(--m)"/>
+      <circle cx="180" cy="204" r="28" fill="var(--sun)"/>
+      <text x="110" y="26" text-anchor="middle" fill="var(--v)">Vaterseite</text>
+      <text x="250" y="26" text-anchor="middle" fill="var(--m)">Mutterseite</text>
+    </svg>
+    <h2>Willkommen beim Familienbaum</h2>
+    <p>Hier trägt die ganze Familie zusammen ein, wer zu wem gehört – Vaterseite und Mutterseite, Generation für Generation.</p>
+    <p class="hint" id="j-ios" hidden>Tipp fürs iPhone: Erst als App installieren – in Safari unten auf das Teilen-Symbol tippen und „Zum Home-Bildschirm“ wählen. Dann die App öffnen und dort beitreten. Dein Code: <strong id="j-ios-code"></strong></p>
+    <form id="j-form" novalidate>
+      <label for="j-code">Einladungscode<input id="j-code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="FB-XXXX-XXXX"></label>
+      <label for="j-name">Wie heißt du?<input id="j-name" type="text" autocomplete="given-name" placeholder="Dein Vorname"></label>
+      <p class="err" id="j-err" role="alert"></p>
+      <button class="btn pri big" id="j-ok" type="submit">Beitreten</button>
+    </form>
+    <p class="small">Den Code bekommst du von jemandem aus deiner Familie.</p>
+  </div>
+</section>
+
+<div id="toast" role="status" hidden></div>
+
+<dialog id="inv" aria-labelledby="inv-t"><div class="dl">
+  <h2 id="inv-t">Familie einladen</h2>
+  <p>Schick diesen Link an Verwandte. Wer ihn öffnet, sieht den Baum, kann eigene Verwandte eintragen und selbst weitere einladen.</p>
+  <div class="codebox"><span>Einladungscode</span><b id="i-code"></b></div>
+  <div class="row2"><a class="btn wa" id="i-wa" target="_blank" rel="noopener">Per WhatsApp senden</a><button class="btn" id="i-share" hidden>Teilen …</button><button class="btn" id="i-copy">Link kopieren</button></div>
+  <p class="small">Jeder mit diesem Code kann den Familienbaum sehen und bearbeiten. Bitte nur an Familienmitglieder weitergeben.</p>
+  <div class="dfoot"><button class="btn" data-close>Schließen</button></div>
+</div></dialog>
+
+<dialog id="set" aria-labelledby="set-t"><div class="dl">
+  <h2 id="set-t" tabindex="-1" autofocus>Einstellungen</h2>
+  <label for="s-name">Dein Name (erscheint bei „eingetragen von“)<div class="row2"><input id="s-name" type="text" autocomplete="given-name"><button class="btn sm" id="s-name-ok">Speichern</button></div></label>
+  <h3>App</h3>
+  <p class="small" id="s-inst"></p>
+  <div class="row2"><button class="btn sm" id="s-inst-b" hidden>App installieren</button></div>
+  <section id="s-admin" hidden style="display:grid;gap:12px">
+    <h3>Verwaltung</h3>
+    <label for="s-fam">Name des Familienbaums<div class="row2"><input id="s-fam" type="text"><button class="btn sm" id="s-fam-ok">Speichern</button></div></label>
+    <div class="row2"><button class="btn sm" id="s-newcode">Neuen Einladungscode erstellen</button></div>
+    <p class="small">Ein neuer Code macht den alten ungültig. Wer schon dabei ist, bleibt dabei.</p>
+    <p class="small" id="s-adm"></p>
+  </section>
+  <h3 id="s-mh">Wer macht mit</h3>
+  <div id="s-members"></div>
+  <h3>Dieses Gerät</h3>
+  <p class="small">Abmelden entfernt den Zugang nur auf diesem Gerät. Zum Zurückkommen brauchst du wieder einen Einladungscode.</p>
+  <div class="row2"><button class="dbtn" id="s-out">Auf diesem Gerät abmelden</button></div>
+  <div class="dfoot"><button class="btn" data-close>Schließen</button></div>
+</div></dialog>
+
+<dialog id="dlg" aria-labelledby="dlg-t">
+  <form id="frm" method="dialog" novalidate>
+    <h2 id="dlg-t">Person hinzufügen</h2>
+    <div class="sent" id="r-sent">
+      <span>Die Person ist</span>
+      <select id="f-rel" aria-label="Beziehung">
+        <option value="father">Vater</option><option value="mother">Mutter</option><option value="sibling">Bruder / Schwester</option>
+        <option value="partner">Partner / Partnerin</option><option value="child">Sohn / Tochter</option><option value="none">noch nicht verbunden</option>
+      </select>
+      <span id="r-to"><span>von</span> <select id="f-to" aria-label="Von wem"></select></span>
+    </div>
+    <p class="hint" id="f-hint" hidden></p>
+    <label id="r-pick" for="f-pick">Ist die Person schon im Baum?<select id="f-pick"></select></label>
+    <div id="r-new" class="grid2">
+      <label for="f-first">Vorname<input type="text" id="f-first" autocomplete="off"></label>
+      <label for="f-last">Nachname<input type="text" id="f-last" autocomplete="off"></label>
+      <label for="f-birth">Geburtsname (falls anders)<input type="text" id="f-birth" autocomplete="off"></label>
+      <label for="f-sex">Geschlecht<select id="f-sex"><option value="">unbekannt</option><option value="m">männlich</option><option value="w">weiblich</option><option value="d">divers</option></select></label>
+      <label for="f-born">Geboren (Datum oder Jahr)<input type="text" id="f-born" placeholder="z. B. 14.05.1952 oder 1952" autocomplete="off"></label>
+      <label for="f-bplace">Geburtsort<input type="text" id="f-bplace" autocomplete="off"></label>
+      <label for="f-died">Gestorben (leer lassen, wenn lebend)<input type="text" id="f-died" placeholder="z. B. 2019 oder „ja“" autocomplete="off"></label>
+      <label for="f-dplace">Sterbeort<input type="text" id="f-dplace" autocomplete="off"></label>
+      <label for="f-note" style="grid-column:1/-1">Notizen, Erinnerungen, Beruf<textarea id="f-note"></textarea></label>
+      <label for="f-photo" id="r-photo" style="grid-column:1/-1">Foto<input type="file" id="f-photo" accept="image/jpeg,image/png,image/webp,image/gif"></label>
+      <label class="ck" id="r-nophoto" for="f-nophoto" style="grid-column:1/-1"><input type="checkbox" id="f-nophoto"> Foto entfernen</label>
+    </div>
+    <label id="r-child" for="f-other">Anderer Elternteil<select id="f-other"></select></label>
+    <label id="r-role" for="f-role"><span id="f-role-l">Diese Person ist für das Kind</span><select id="f-role"><option value="father">Vater</option><option value="mother">Mutter</option></select></label>
+    <label id="r-share" for="f-share">Gemeinsame Eltern<select id="f-share"><option value="both">Beide Eltern gleich</option><option value="father">Nur der Vater (Halbgeschwister)</option><option value="mother">Nur die Mutter (Halbgeschwister)</option></select></label>
+    <fieldset id="r-links"><legend>Verknüpfungen</legend>
+      <div class="grid2">
+        <label for="f-fa">Vater<select id="f-fa"></select></label>
+        <label for="f-mo">Mutter<select id="f-mo"></select></label>
+      </div>
+      <div id="f-pts"></div>
+    </fieldset>
+    <label class="ck" id="r-isme" for="f-isme"><input type="checkbox" id="f-isme"> Das bin ich</label>
+    <p class="err" id="f-err" role="alert"></p>
+    <div class="dfoot"><button type="button" class="btn" id="dlg-x">Abbrechen</button><button type="submit" class="btn pri" id="dlg-ok">Speichern</button></div>
+  </form>
+</dialog>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
